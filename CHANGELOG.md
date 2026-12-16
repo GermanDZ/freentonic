@@ -10,6 +10,36 @@ changelog is their version signal. Every release below corresponds to a
 one-release dual-accept window before `version: 2`) is spelled out in
 [docs/workflow-schema-versioning.md](docs/workflow-schema-versioning.md).
 
+## 0.20.0 — `equal` builtin, numeric `lookup` keys, author container
+
+**New pure function `equal` (#58).** `when:` / `skip_when:` operands are
+literals, so a plan could not compare two bound values. `equal(a:, b:)`
+returns `a == b` (Ruby `==`, so `77 == 77.0`); bind the result and gate on
+`{ eq: false }`. The Revolut provider uses it to drop the foreign-currency
+leg of a currency exchange. Additive: an older freentonic rejects a
+workflow that calls it as an unknown function, so deploy this release
+before providers that use it.
+
+**`lookup` with a whole-number float key reads the Integer entry (#57).**
+`when: eq` already treated `77.0 == 77`, but `lookup:` did a raw Hash
+read, so a row could pass its gate and silently miss its table entry.
+ING's loan product (type `77.0` in the API) had been dropped from every
+ING payload since the normalizer moved to `normalize: plan:`. `lookup` now
+normalizes a finite, whole-number Float/BigDecimal key to Integer;
+fractional floats, strings and other keys are unchanged.
+
+**Author container and recorder hardening (#55, #56).** An `author`
+container (noVNC on loopback, writable workspace, declarative-only) for
+building a provider against a live bank. The recorder captures shadow-DOM
+clicks and fills, writes per-step DOM snapshots, and prefers stable
+selectors. The compiler scaffolds secrets it can't capture and collapses
+PIN-keypad clicks. Keypad detection now covers every key shape we found
+(input values, labels, titles, `alt`, digit-bearing selectors), so no digit
+reaches `recording.jsonl`, and no step is snapshotted after a key press.
+
+Workflow dialect: one new function (`equal`); no key renamed or removed.
+Invoke-server API unchanged.
+
 ## 0.19.1 — Declarative provider scaffold
 
 **`rake new[name]` generates a declarative provider (#53).** The
