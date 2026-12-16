@@ -748,6 +748,23 @@ module Freentonic
         assert_equal({ "hit" => "uuidB" }, run_plan(plan, client: FakeClient.new(responses: {})))
       end
 
+      def test_lookup_integral_float_key_reads_integer_entry
+        plan = {
+          "steps" => [
+            { "let" => "kinds", "value" => { 3 => "liability", 77 => "loan" } },
+            { "let" => "t_float", "value" => 77.0 },
+            { "let" => "t_big", "value" => BigDecimal("3") },
+            { "let" => "t_frac", "value" => 77.5 },
+            { "lookup" => { "from" => "kinds", "key" => "{t_float}" }, "as" => "a" },
+            { "lookup" => { "from" => "kinds", "key" => "{t_big}" }, "as" => "b" },
+            { "lookup" => { "from" => "kinds", "key" => "{t_frac}" }, "as" => "c" }
+          ],
+          "output" => { "a" => "{a}", "b" => "{b}", "c" => "{c}" }
+        }
+        assert_equal({ "a" => "loan", "b" => "liability", "c" => nil },
+                     run_plan(plan, client: FakeClient.new(responses: {})))
+      end
+
       def test_lookup_missing_key_binds_nil_then_default
         plan = {
           "steps" => [
