@@ -258,6 +258,19 @@ module Freentonic
       f.impl { |a:, b:| a.nil? || b.nil? ? nil : a - b }
     end
 
+    define "equal" do |f|
+      f.description "true when a == b (Ruby ==, so 77 == 77.0), else false. Compares two runtime " \
+                    "values, which a `when:`/`skip_when:` gate cannot (its operand is a literal): " \
+                    "bind the result, then gate on `{ eq: false }`."
+      f.param :a
+      f.param :b
+      f.example args: { "a" => "EUR", "b" => "EUR" }, returns: true
+      f.example args: { "a" => "BTC", "b" => "EUR" }, returns: false
+      f.example args: { "a" => 77, "b" => 77.0 }, returns: true
+      f.example args: { "a" => nil, "b" => "EUR" }, returns: false
+      f.impl { |a:, b:| a == b }
+    end
+
     define "join_present" do |f|
       f.description "Join parts with a separator, but return nil if ANY part is nil or blank — " \
                     "the all-or-nothing form of join:, for a composite id that must not form " \

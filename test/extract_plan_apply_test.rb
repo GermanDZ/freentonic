@@ -39,6 +39,24 @@ module Freentonic
         assert_equal({ "cents" => 1234 }, raw)
       end
 
+      def test_apply_equal_gates_skip_when_on_two_runtime_values
+        raw = run_plan(
+          steps: [
+            { "let" => "home", "value" => "EUR" },
+            { "let" => "rows", "value" => [{ "c" => "EUR", "v" => 1 }, { "c" => "BTC", "v" => 2 }, { "v" => 3 }] },
+            { "for_each" => { "source" => "rows" }, "as_item" => "row", "as" => "kept",
+              "do" => [
+                { "let" => "row_ccy", "coalesce" => ["{row.c}", "{home}"] },
+                { "apply" => "equal", "args" => { "a" => "{row_ccy}", "b" => "{home}" }, "as" => "same" },
+                { "skip_when" => { "same" => { "eq" => false } } },
+                { "yield" => "{row.v}" }
+              ] }
+          ],
+          output: { "kept" => "{kept}" }
+        )
+        assert_equal({ "kept" => [1, 3] }, raw)
+      end
+
       def test_apply_without_args_uses_param_defaults
         define_fn("fn_apply_test_const") do |f|
           f.description "constant"
