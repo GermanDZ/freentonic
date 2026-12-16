@@ -315,10 +315,20 @@ module Freentonic
       def do_lookup(step, scope)
         spec  = step["lookup"]
         map   = scope.get(spec["from"])
-        key   = scope.resolve(spec["key"])
+        key   = lookup_key(scope.resolve(spec["key"]))
         value = map.is_a?(Hash) && !key.nil? ? map[key] : nil
         value = spec["default"] if value.nil? && spec.key?("default")
         scope.bind(step["as"], value)
+      end
+
+      # A whole-number Float/BigDecimal key (77.0) reads the Integer entry (77).
+      # JSON sources sometimes serialise an integer code as a float; `when: eq`
+      # already treats 77.0 == 77, and a Hash lookup must agree, or a row that
+      # passed the gate silently misses its table entry (ING's loan product
+      # type, 2026-07).
+      def lookup_key(key)
+        return key unless key.is_a?(Float) || key.is_a?(BigDecimal)
+        key.finite? && key == key.truncate ? key.to_i : key
       end
 
       # apply: <function> — invoke a registered pure function with resolved
